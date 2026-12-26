@@ -1,0 +1,153 @@
+# LineageOS 24.0 port — Samsung Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
+
+## Current milestone
+**Phase 1 (inventory) in progress, 2026-12-26.** Stock firmware fully inventoried (below). `lineage-24.0` sync running in `~/android/lineage` (shallow, `--depth=1`), log at `~/android/lineage-sync.log`. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
+
+## Next step
+1. Phase 1 remaining: finish the sync; check that `lineage-24.0` still accepts a target-level-7 / API-33 vendor (FCM matrices, HIDL composer 2.4 deprecation); write the pinned `.repo/local_manifests/gts9fewifi.xml`; user decision on 64-bit-only.
+2. Save the stock baseline logs to `baseline/` as soon as adb is authorised (tablet showed `unauthorized`, then disconnected).
+3. Phase 2: import the UCEZE4 kernel tree + SGEZI3 delta.
+
+## Device state (as reported by user, 2026-12-25)
+| Item | Value | Source |
+|---|---|---|
+| Firmware | stock One UI 8.5 `X510XXSGEZI3`, Magisk-patched | user |
+| Flash method | sboot swap: 8.5 BL with One UI 7 `X510XXS8CYG1` `sboot.bin` | user |
+| Bootloader binary | 8 (per Download Mode) | user |
+| OEM LOCK | OFF(U) | user |
+| RP SWREV | `B:8 K:16(16,16,8,16,8) S:8` (user confirmed unchanged on 2026-12-25 after the 8.5 sboot-swap flash, so S stayed 8) | user |
+| KG STATE | Completed (earlier the same day) | user |
+| HW REV / DDR / CSC | 4 / 6 GB / EUX | user |
+| S Pen | none, so all S Pen work is untested | user |
+| Screen | cracked, LCD damage: compare any display or touch fault against stock first | user |
+
+**Hard rules:** never flash a BL with its own 8.5+ `sboot.bin`; check `lz4 -dc sboot.bin.lz4 | strings | grep X510` shows `X510XXS8CYG1` before any BL flash. No OTA, no relock. Full One UI 7 stock is NOT a way back. Tars must have images at the top level.
+
+## Firmware (2026-12-26)
+- Stock: `firmware/X510XXSGEZI3/` from `SM-X510_5_20260909213711_q4fmquzqnt_fac.zip` (a second identical 13 GB copy is in ~/Downloads). Files: `BL_X510XXSGEZI3`, `AP_X510XXSGEZI3…meta_OS16`, `CSC_OXM_X510OXMGEZI3`, `HOME_CSC_OXM_X510OXMGEZI3`. All four embedded MD5 trailers verified OK. The CSC package is OXM (multi-CSC); the tablet's sales code is EUX.
+- Stock BL contents: fld, sboot, up_param, ldfw, dtp, tzsw, tzar, harx, keystorage, vbmeta, uh (all `.lz4`). `sboot.bin` strings show `X510XXSGEZI3`, so **never flash this BL as-is.**
+- **Way-back BL (built 2026-12-26):** `firmware/sboot-swap/BL_X510XXSGEZI3_sboot-X510XXS8CYG1.tar.md5`, sha256 `b7a7f182c962d1003a578eccc0b1bc9046ccb77e814e5264c479af18d7e2ccf4`. It is the stock 8.5 BL with `sboot.bin.lz4` taken from the MD5-verified One UI 7 `BL_X510XXS8CYG1` (`~/Downloads/SM-X510_2_20250704103941_dyu99o348o_fac/`). The other 10 files are byte-identical to stock 8.5. Images are at the top level of the tar, in the stock order, ustar format, MD5 trailer verified. `sboot` strings show `X510XXS8CYG1`.
+- **Way-back set:** that BL + stock 8.5 `AP` + 8.5 `HOME_CSC` (keeps data) or `CSC` (wipes). The user decided the Magisk-patched AP is not needed. This set has not been flashed by us yet; its BL content matches what the user said they flashed (8.5 BL + CYG1 sboot), but the user's original repack is lost, so equality with it is UNVERIFIED.
+- The BL includes `harx` and `keystorage`. Flash this BL only when the user asks to restore (rule 2).
+
+## Phase 1: stock X510XXSGEZI3 inventory (2026-12-26)
+Paths: images in `firmware/X510XXSGEZI3/images/` (lz4 decompressed; `super.raw.img` raw, logical images in `images/lp/`), unpacked boot images in `firmware/X510XXSGEZI3/unpacked/`, extracted EROFS in `firmware/X510XXSGEZI3/fs/{vendor,odm,vendor_dlkm,system_dlkm}`. Tools: `tools/fwinfo.py` (PIT / DTBO / LP parser, our own), AOSP `mkbootimg/unpack_bootimg.py` and `avb/avbtool.py` (`~/android/tools`), erofs-utils 1.8.10 built from kernel.org (`~/android/tools/erofs/bin`).
+
+### Partitions (PIT `GTS9FEWIFI_EUR_OPEN.pit`, 46 entries, block = 4096 B, UFS)
+| Partition | Size | | Partition | Size |
+|---|---|---|---|---|
+| BOOT | 64 MiB (16384 blk) | | DTBO | 8 MiB |
+| INIT_BOOT | 16 MiB | | VBMETA / VBMETA_SYSTEM | 64 KiB each |
+| VENDOR_BOOT | 32 MiB | | METADATA | 32 MiB |
+| RECOVERY | 96 MiB | | SUPER | 3129344 blk = **12817793024 B** |
+| RADIO (modem.bin) | 80 MiB | | CACHE | 400 MiB |
+| PRISM / OPTICS / OMR | 1200 / 30 / 50 MiB | | USERDATA | rest |
+Protected, never written by the port: BOOTLOADER, EFS, SEC_EFS, CPEFS, PERSISTENT, KEYSTORAGE, HARX, PARAM/UP_PARAM, UH/UHCFG, LDFW/TZSW/TZAR, PIT.
+
+### Super / LP (`tools/fwinfo.py lp`)
+LP metadata v10.0, metadata_max_size 65536, **2 metadata slots**, block device `super` 12817793024, group **`group_basic`** max **12813598720**. Partitions: system 8479666176, product 2080251904, vendor 1089703936, odm 1388544, system_dlkm 348160, vendor_dlkm 348160 (sum 11651706880). **No `system_ext` partition** in stock (repo A omitting it matches stock; whether our build adds one is a Phase 3 decision). All logical partitions are **EROFS**. Repo A's `BOARD_SUPER_PARTITION_SIZE 9126805504` is wrong; repo B's `12817793024` is right.
+
+### Boot images (`unpack_bootimg.py`)
+- `boot`: header **v4**, kernel only (39356928 B), no ramdisk, os 13.0.0, patch 2026-09.
+- `init_boot`: header **v4**, generic ramdisk only (snapuserd, `system/etc/ramdisk/build.prop`).
+- `vendor_boot`: header **v4**, page 4096, kernel/ramdisk/tags load 0x10008000/0x10000000/0x10000000, dtb addr 0x11f00000, cmdline `bootconfig loop.max_part=7`, vendor bootconfig `buildtime_bootconfig=enable`. Two ramdisk fragments: `vendor_ramdisk00` (type platform: fstab, e2fsck, touch/pen firmware `nt36523_gts9fe_csot*.bin`, `tsp_himax`, `w9021_gts9fe.bin`, `keyboard_stm`) and `vendor_ramdisk01` name **`dlkm`** (type 3, 280 modules).
+- `recovery`: header **v2**, page 4096, same kernel as boot (byte-identical), cmdline `bootconfig buildtime_bootconfig=enable loop.max_part=7`, recovery_dtbo 542112 B, dtb 239652 B.
+- Product name field `SRPWD26C016`.
+- Kernel: **`Linux version 5.15.189-android13-3-33478785 (dpi@SWDM8607) (Android (8490178, based on r450784d) clang version 14.0.6 … LLD 14.0.6) #1 SMP PREEMPT Tue Sep 8 15:53:25 KST 2026`**. Module vermagic `5.15.189-android13-3-33478785 SMP preempt mod_unload modversions aarch64`. **Open question:** source `build.config.common` says `KMI_GENERATION=8` but the stock uname has `android13-3`; resolve when our build reproduces the string.
+- vendor_boot `modules.load`: 280 modules (full list in `unpacked/vendor_boot/vendor_ramdisk01_x/lib/modules/modules.load`). Includes both panels (`mcd-panel-nt36523n_gts9fe_csot`, `mcd-panel-hx83102j_gts9fe_boe`), touch `novatek_ts_nt36523`, `himax_ts_83xxx_spi`, pen `wez01`, `fingerprint`, `shub`/`nanohub`, `cs35l45`, `scsc_wlan`/`scsc_bt`, cameras `is-cis-hi1337`, `is-cis-imx355`, `is-actuator-dw9808`, `sec_nfc`, `stm32_pogo_v3` (keyboard cover), and **CP/GNSS: `cpif`, `shm_ipc`, `mcu_ipc`, `gnss_mbox`, `gnssif`, `dev_ril_bridge`**.
+- vendor_dlkm: only `input_booster_lkm.ko` and `a96t396.ko` (grip sensor). system_dlkm: no modules.
+- **CP note:** a Wi-Fi tablet that still ships `modem.bin` (RADIO), CP_DEBUG and CPEFS and loads cpif/gnssif. GNSS very likely runs through the CP. Do not drop CP pieces without testing GNSS (Phase 3, item 4).
+
+### DTB / DTBO
+- `dtbo.img`: DT table, page 2048, 3 entries: custom0/custom1 = `0x0/0x0`, `0x1/0x3`, `0x4/0x20` (matches DTS `dtbo-hw_rev`). Entries extracted to `unpacked/dtbo/entry{0,1,2}.dtb`.
+- vendor_boot `dtb`: DT table with 1 entry, custom0/custom1 = `0x0/0xff`. Confirmed.
+
+### AVB
+`vbmeta`: SHA256_RSA4096, **rollback index 0**, flags 0. Chains `dtbo` (loc 1), `prism` (loc 2), `optics` (loc 3). Hash descriptors: boot, **bootloader, fld, harx, init_boot, keystorage, ldfw**, recovery, tzsw, vendor_boot. Hashtree: odm, product, system, system_dlkm, vendor, vendor_dlkm. Props: boot/vendor os_version 13, system os_version 16, security_patch **2026-09-05** for all. `vbmeta_system`: same key, rollback 0, hashtrees for the same 6 logical partitions. **Phase 4 issue:** stock vbmeta also covers bootloader/harx/keystorage, so our vbmeta strategy (disabled flags vs our own key with chained descriptors) must keep the bootloader happy. Check how other unlocked Exynos devices handle this before flashing.
+
+### Stock fstab (`vendor_ramdisk00/first_stage_ramdisk/fstab.s5e8835`)
+Logical: system/vendor `avb=vbmeta_system` + `avb_keys=` (GSI keys); system_dlkm/vendor_dlkm/product/odm `avb`. Data: f2fs, `inlinecrypt`, `checkpoint=fs,,fscompress` (**the typo is in Samsung's own fstab**), `fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+wrappedkey_v0`, `metadata_encryption=aes-256-xts:wrappedkey_v0`. Also mounts efs, cpefs (nofail), cache, prism/optics (ro, nofail), keystorage/harx (emmc). Vold: USB `13200000.usb*`, microSD `100e0000.dwmmc2/mmc_host*`.
+
+### Vendor props / VINTF
+- `ro.vendor.build.fingerprint=samsung/gts9fewifixx/gts9fewifi:13/TP1A.220624.014/X510XXSGEZI3:user/release-keys`, `ro.vendor.build.security_patch=2026-09-05` (**use for `VENDOR_SECURITY_PATCH`**), `ro.board.platform=erd8835`, `ro.soc.model=s5e8835`, `ro.board.first_api_level=33`, `ro.vndk.version=33`, vendor manifest **target-level 7**. The vendor stayed on Android 13 (API 33) in One UI 8.5.
+- Stock HALs (from `vendor/etc/vintf/manifest*.xml`): audio HIDL 7.1, effect 7.0, Samsung audio AIDL; BT HIDL 1.1 (+ Samsung BT 2.0, BT audio AIDL); camera provider AIDL 1 (`internal/0`); **composer HIDL 2.4**; allocator/mapper **4.0**; c2 HIDL 1.2 (`default`, `default0`); OMX 1.0 (32-bit); gatekeeper HIDL 1.0; keymint AIDL 2 (+ secureclock, sharedsecret, RKP); fingerprint AIDL 2; face AIDL 2; gnss AIDL 2 (+ Samsung gnss 3); health AIDL 1; lights AIDL; memtrack AIDL; NN AIDL 4 (`enn`); power AIDL 2; sensors HIDL 2.0 multihal; soundtrigger 2.3; thermal HIDL 2.0; usb HIDL 1.3; wifi HIDL 1.6, supplicant/hostapd AIDL; drm clearkey + widevine AIDL; radio entries present (wifi-only manifest `radio_manifest_wifionly.xml`); many Samsung extras (tlc.kg, hdm, iccc, ucm, vaultkeeper, drk, engmode, authfw, skpm, fkeymaster, hyper, snap, sysinput, epic, ExynosHWCServiceTW, SbwcDecomp).
+- 32-bit: stock vendor has 278 libs in `vendor/lib` (446 in lib64). Only 3 32-bit executables: `boringssl_self_test32`, `android.hardware.cas@1.2-service-lazy`, `android.hardware.media.omx@1.0-service`. **Proposal: 64-bit-only like s5e8825-common** (drop OMX and the 32-bit CAS; 32-bit-only apps will not run). Needs user OK.
+
+### Repo A blob list vs 8.5 (repo A = `X510XXU5BXGE`, Android 14)
+1148 entries (1119 vendor, 3 odm, 26 under bare `etc/`/`lib/`/`lib64/` = system). Of 1122 vendor/odm entries: **985 still present, 137 gone** in 8.5 (e.g. `lib_SoundAlive_SRC384_ver320.so`, many `wifi/mx140/debug` moredump files). **634 files in 8.5 vendor/odm are not in repo A's list.** 212 of repo A's entries are 32-bit `vendor/lib`. Conclusion: regenerate the list from 8.5 against the s5e8825-common layout, not from repo A. Diff lists: scratchpad `blobdiff_missing.txt`, `blobdiff_new.txt` (regenerate with the script in the session if lost).
+
+### s5e8825-common HALs vs s5e8835 stock (first pass; Phase 3 verifies each)
+| s5e8825-common | Stock s5e8835 | Plan |
+|---|---|---|
+| audio@7.1-impl, effect@7.0 (source) + Samsung blobs | HIDL 7.1 / 7.0 + Samsung audio AIDL | reuse with changes (CS35L45 amp, mixer paths from stock) |
+| bluetooth-service.samsung, bluetooth.audio-impl | BT HIDL 1.1 (SCSC) | reuse from source (hardware/samsung_slsi/libbt) |
+| camera.provider-service.samsung | camera provider AIDL 1 | reuse with changes (HI1337/IMX355 stock camera blobs) |
+| composer.hwc3-service.slsi (source, slsi-linaro graphics) | composer HIDL 2.4 blob | reuse with changes; needs `BoardConfig8835.mk` (s5e8835-dev has one to reference) |
+| allocator@4.0 / mapper@4.0 | 4.0 | reuse |
+| samsung.hardware.media.c2-service | c2 HIDL 1.2 | reuse with changes (codec2 for 8835 MFC) |
+| gatekeeper-service.teegris | HIDL 1.0 (TEEGRIS) | reuse (verify TA names in stock) |
+| keymint-service.samsung | keymint AIDL 2 | stock blob / reuse (Phase 3 check) |
+| gnss@2.1-service.samsung | gnss AIDL 2 + Samsung gnss 3 | **stock blob likely needed** (CP-based GNSS) |
+| health-service.samsung(+recovery) | health AIDL 1 | reuse |
+| memtrack-service.samsung-mali | memtrack AIDL | reuse |
+| neuralnetworks@1.3-service.eden-drv | NN AIDL 4 `enn` | stock blob or drop (decide later) |
+| power-service.pixel-libperfmgr | power AIDL 2 | reuse with new powerhint for 8835 |
+| sensors-service.samsung-multihal | sensors HIDL 2.0 multihal | reuse with stock sensor sub-HAL |
+| usb-service.samsung, usb.gadget-service.samsung | usb HIDL 1.3 | reuse |
+| vibrator-service.samsung | (none in stock manifest) | check whether the tablet has a vibrator (Phase 3) |
+| wifi-service (source) + scsc wifi_hal | wifi HIDL 1.6 | reuse from source |
+| lineage.touch-service.samsung | — | reuse (touch suspend/resume issue seen on GSI) |
+| fingerprint (stock AIDL 2) | AIDL 2 | stock blob, side sensor, no UDFPS |
+| drm clearkey + widevine | same | reuse clearkey, stock widevine |
+| products/ril, udfps, aod | — | **remove** for gts9fewifi |
+| products/sec_nfc | `sec_nfc.ko` loaded, `SEC_NFC_PRODUCT_N5` | check on the tablet whether NFC hardware exists |
+| products/tablet | — | use |
+
+## Build machine (checked 2026-12-25)
+| Check | Result | Required | Status |
+|---|---|---|---|
+| OS | Ubuntu 26.04.1, kernel 7.0.0-48 | — | ok |
+| CPU | Xeon E5-2660 v4, 14C/28T | — | ok |
+| RAM | 14 GiB usable | 16 GB | tight (expected) |
+| Disk | 1 TB NVMe SSD (CT1000P3), ext4 `/`, 576 GB free (rechecked 2026-12-25 after user freed space; was 309 GB) | ~400 GB + 64 GB swap | ok (~110 GB margin) |
+| Swap | `/swap.img` **64 GB** (resized 2026-12-25, still one fstab line) | ~64 GB on SSD | ok |
+| ccache | installed (to be configured before the first build) | on | ok |
+| repo | installed (Ubuntu `repo` 2.58) | — | ok |
+| Host tools | adb, fastboot, heimdall, git 2.53, lz4, JDK 17, Python 3.14 present; `dtc` and `simg2img` installed; lpdump/lpunpack/avbtool/unpack_bootimg/mkdtimg come from the LineageOS build (no Ubuntu packages) | — | ok |
+| AppArmor userns | `kernel.apparmor_restrict_unprivileged_userns = 1` | — | may break nsjail; **unchanged, ask first** |
+| systemd-oomd | active | — | watch it during builds |
+| Tablet on USB | `04e8:6860` in MTP mode; **not listed by `adb devices`** | adb | **blocked** |
+
+## Existing work found (one search, 2026-12-25)
+- **`s5e8835-dev` GitHub org: active, may change the plan.** It has an `android_device_samsung_a54x` tree (branch `17.0`, last push 2026-12-22, a crDroid/LineageOS-style tree with sepolicy, shims, fingerprint, vibrator and `extract-files.py`), `proprietary_vendor_samsung_a54x`, `android_kernel_samsung_s5e8835` (GKI/CFI work, 2026-12-03), and forks of `hardware/samsung_slsi-linaro/{config,graphics}` with `lineage-24.0` branches. **The config fork already contains `BoardConfig8835.mk`.** Whether it boots: UNVERIFIED. No common tree, A54 phone only.
+  - **Decision (user, 2026-12-25): reference only.** Take individual commits (e.g. `BoardConfig8835.mk`, graphics fixes) with `git cherry-pick -x` and credit them under Sources. Not a base, and not synced wholesale.
+- `ExynosEnclave/android_device_samsung_{a54x,a35x}`: "LineageOS-compatible", last push Nov 2024, so stale.
+- `underdog54/android_kernel_samsung_gts9fewifi` (stock / android-14 / NinjaSU, 2024): old reference only.
+- No LineageOS tree for gts9fewifi or gts9fe was found. Only TWRP (repo B) and GSIs.
+
+## Kernel source status (checked 2026-12-25)
+- `X510XXSGEZI3_kernel.tar.gz` (in this folder, same as the zip in ~/Downloads) is a **delta only**: 15 files. They are `s5e8835-gts9fewifixx_defconfig` plus security fixes in `drivers/hid/*`, `wacom_sys.c`, `f_accessory.c`, `sm5714-muic.c`, `security/ddar/dd_core.c`, `fs/crypto/fscrypt_ddar.c`, `net/tipc/msg.c` and `include/linux/hid.h`. No DTS, no drivers tree.
+- Samsung's `X510XXSGEZI3_kernel.txt` says: "Download and unzip the kernel source of **X510XXUCEZE4**", then overlay the SGEZI3 delta. Build notes: `PLATFORM_VERSION=13`, `TARGET_SOC=s5e8835`, `LLVM=1`, `DTC_FLAGS="-@"`, clang **r450784d**, `make s5e8835-gts9fewifixx_defconfig`.
+- **Full base downloaded (2026-12-25):** `SM-X510_16_Opensource.zip` (286 MB, in this folder) contains `Kernel.tar.gz`, `Platform.tar.gz` and the READMEs. The zip has no build code in its name or comment. It is **UCEZE4 by inference**: file dates are 2026-05-15 (delta 2026-09-17), and its gts9fewifi defconfig differs from the SGEZI3 one by exactly one line (`CONFIG_HID_PRIMAX=m` becomes not set). All 14 delta `.c/.h` files differ from the tree (small security fixes, 2–121 changed lines each). Exact build code: UNVERIFIED (ask what the Samsung site listed).
+- Base tree facts: Linux **5.15.189**; `build.config.constants`: `BRANCH=android13-5.15`, `CLANG_VERSION=r450784e` (README and `build_kernel.sh` say r450784d); `build.config.common`: **`KMI_GENERATION=8`** (the brief expected 3 from One UI 7; 8.5 is generation 8).
+- gts9fewifi files present: `arch/arm64/configs/s5e8835-gts9fewifixx_defconfig`, `arch/arm64/boot/dts/samsung/gts9fewifi/gts9fewifi_eur_open_w00_r0{0,1,4}.dts`, base `arch/arm64/boot/dts/exynos/s5e8835.dts`, `vendor_module_list_s5e8835_gts9fewifi.cfg` (14 lines), `vendor_boot_module_order_s5e8835.cfg` (27 lines). There is no dtbo.cfg in the tree.
+- dtbo hw_rev ranges from the DTS: r00 `0x00–0x00`, r01 `0x01–0x03`, r04 `0x04–0x20`. This matches the brief's custom0/custom1 values. Tablet HW REV 4 uses the r04 overlay. Base dtb custom values (`0x0/0xff`): UNVERIFIED until the stock dtb is unpacked.
+- Phase 2 import plan: UCEZE4 tree as one commit, then the SGEZI3 delta as a second commit. Extracted copy for inspection: scratchpad `osrc/kernel` (temporary, not the import).
+- Correction to the task brief: `s5e8835-gts9fewifixx_defconfig` **does exist** in Samsung's official SM-X510 source. Repo A's name was right; only its prebuilt-kernel usage is wrong.
+- Stock defconfig security features (from the SGEZI3 defconfig): `UH=y RKP=y KDP=y KDP_CRED=y`, `LTO_CLANG_THIN=y`, `CFI_CLANG=y` + `CFI_CLANG_SHADOW`, `MODULE_SIG=y MODULE_SIG_PROTECT=y MODULE_SIG_ALL=y` (sha1), `TRIM_UNUSED_KSYMS=y`. 2308 `=y`, 311 `=m`. Drivers seen: `DRM_SAMSUNG_DPU=m`, `SCSC_WLAN=m` (MAC from `/efs/wifi/.mac.info`), `SND_SOC_CS35L45=m`, `SEC_NFC=m` with `SEC_NFC_PRODUCT_N5` (NFC is in the defconfig of a Wi-Fi tablet; whether NFC hardware exists is UNVERIFIED, check on stock).
+
+## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
+- Base: ColorOS 17 GSI (MediaTek `mssi_64_cn_armv82`, CP2A.260605.016), released as "BabaOS"; also an Infinity-X 3.5 GSI image in `originals/`. It ran on **One UI 7 `X510XXS8CYG1` vendor** (TWRP and vbmeta in that project are CYG1).
+- Fingerprint: that project's COMPATIBILITY.md says **"NOT TESTED (not needed, user decision)"**. **Resolved (user, 2026-12-25):** fingerprint was never set up in that ROM. It was not a bug, so no known fingerprint defect carries over. In the port it is a normal bring-up item: side-mounted sensor, verify on stock 8.5 first.
+- Live wallpaper bug (DIAGNOSTICS.md, A8): SurfaceFlinger aborted with `Failed to create a valid texture` when importing `c2.exynos.hevc.decoder` frames for the video wallpaper layer while it was GPU-composited during ColorOS VFX animations. It happened with both P010 (10-bit) and NV12 (8-bit) frames, so 10-bit is not the cause. Root cause unproven. Workaround was a static wallpaper. **Port test:** video live wallpaper + screen-off/on cycles, with and without "Disable HW overlays", to separate GPU client-composition import (gralloc/Mali) from HWC.
+- Touch after screen off/on was broken on the GSI until a custom `tsp-sync` service was added. **Expect a touch suspend/resume issue in the port** (Samsung sec_input / LineageOS touch HAL).
+- Also from that project: auto-brightness sensor VEML3235O; GPU Mali-G68 MP5 r1p1, max 949 MHz, driver `r38p1` (all on One UI 7 vendor).
+
+## Sources used
+(none imported yet)
+
+## Temporary workarounds (BUILD_BROKEN_*, ALLOW_MISSING_DEPENDENCIES, etc.)
+(none)
+
+## Open bugs
+(none yet: port not started)

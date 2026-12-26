@@ -1,0 +1,5 @@
+firmware/
+*.zip
+*.tar.gz
+*.part
+__pycache__/
