@@ -263,7 +263,7 @@ Stock facts used: CPU 4x Cortex-A78 (0xd41) + 4x Cortex-A55 (0xd05), dotprod; `r
 | Workaround | Reason | How to remove |
 |---|---|---|
 | Kernel clang r450784d from `~/android/toolchains` (outside the tree) | LineageOS has no r450784d; clang 22 fails on Samsung code (124 errors) | Host r450784d in a Git LFS repo, add it to the local manifest (see Phase 2 toolchain notes) |
-| Kernel, device, vendor and slsi-linaro/config repos are local-only (no remotes) | not pushed yet | Push to the user's GitHub, add them to the local manifest |
+| Kernel, device, vendor, slsi-linaro/config and slsi-linaro/graphics repos are local-only (no remotes) | not pushed yet | Push to the user's GitHub, add them to the local manifest. **Until then, after any `repo sync`: `git checkout lineage-24.0-s5e8835` in hardware/samsung_slsi-linaro/config and .../graphics** (repo resets them to the pinned LineageOS commits; happened once on 2026-12-26 and was restored) |
 
 ## Open bugs
 (none yet: port not started)
