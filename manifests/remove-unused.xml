@@ -3,12 +3,12 @@
      Removes project groups that no Exynos gts9fewifi build uses, so Soong analysis
      parses fewer Android.bp files. Delete this file and run repo sync to undo.
      Groups: hardware/qcom-caf, vendor/qcom, device/qcom, hardware/qcom,
-     system/software_defined_vehicle, device/google, device/sample,
+     system/software_defined_vehicle (+ packages/services/display_safety), device/google
+     (except cuttlefish, used by platform_testing), device/sample,
      hardware/nxp, hardware/st, hardware/broadcom, hardware/ti. -->
 <manifest>
   <remove-project path="device/google/atv" />
   <remove-project path="device/google/contexthub" />
-  <remove-project path="device/google/cuttlefish" />
   <remove-project path="device/google/cuttlefish_prebuilts" />
   <remove-project path="device/google/cuttlefish_vmm" />
   <remove-project path="device/google/sdv" />
@@ -146,4 +146,6 @@
   <remove-project path="vendor/qcom/opensource/thermal-engine" />
   <remove-project path="vendor/qcom/opensource/usb" />
   <remove-project path="vendor/qcom/opensource/vibrator" />
+  <!-- Automotive display safety; needs system/software_defined_vehicle -->
+  <remove-project path="packages/services/display_safety" />
 </manifest>
