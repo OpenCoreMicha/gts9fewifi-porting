@@ -22,7 +22,6 @@
   <remove-project path="device/qcom/sepolicy_vndr/sm8650" />
   <remove-project path="device/qcom/sepolicy_vndr/sm8750" />
   <remove-project path="device/qcom/sepolicy_vndr/sm8850" />
-  <remove-project path="device/sample" />
   <remove-project path="hardware/broadcom/libbt" />
   <remove-project path="hardware/broadcom/wlan" />
   <remove-project path="hardware/qcom-caf/bootctrl" />
