@@ -3,7 +3,7 @@
      Removes project groups that no Exynos gts9fewifi build uses, so Soong analysis
      parses fewer Android.bp files. Delete this file and run repo sync to undo.
      Groups: hardware/qcom-caf, vendor/qcom, device/qcom, hardware/qcom,
-     system/software_defined_vehicle (+ packages/services/display_safety), device/google
+     device/google
      (except cuttlefish, used by platform_testing), device/sample,
      hardware/broadcom, hardware/ti. (hardware/nxp and hardware/st are kept: system/sepolicy
      requires their service fuzzers, e.g. nfc_service_fuzzer.) -->
@@ -99,22 +99,6 @@
   <remove-project path="hardware/qcom/sm8150/gps" />
   <remove-project path="hardware/qcom/wlan" />
   <remove-project path="hardware/ti/am57x" />
-  <remove-project path="system/software_defined_vehicle/automotive_services" />
-  <remove-project path="system/software_defined_vehicle/common" />
-  <remove-project path="system/software_defined_vehicle/health_monitor" />
-  <remove-project path="system/software_defined_vehicle/lifecycle_management" />
-  <remove-project path="system/software_defined_vehicle/middleware" />
-  <remove-project path="system/software_defined_vehicle/orchestration" />
-  <remove-project path="system/software_defined_vehicle/platform" />
-  <remove-project path="system/software_defined_vehicle/samples" />
-  <remove-project path="system/software_defined_vehicle/sdv_gateway" />
-  <remove-project path="system/software_defined_vehicle/service_bundles_registry" />
-  <remove-project path="system/software_defined_vehicle/some_ip" />
-  <remove-project path="system/software_defined_vehicle/telemetry" />
-  <remove-project path="system/software_defined_vehicle/tools" />
-  <remove-project path="system/software_defined_vehicle/update_manager" />
-  <remove-project path="system/software_defined_vehicle/vpm" />
-  <remove-project path="system/software_defined_vehicle/vsidl" />
   <remove-project path="vendor/qcom/opensource/audio-hal/st-hal" />
   <remove-project path="vendor/qcom/opensource/audio-hal/st-hal-ar" />
   <remove-project path="vendor/qcom/opensource/audio-hal/st-hal-ar-legacy" />
@@ -138,6 +122,4 @@
   <remove-project path="vendor/qcom/opensource/thermal-engine" />
   <remove-project path="vendor/qcom/opensource/usb" />
   <remove-project path="vendor/qcom/opensource/vibrator" />
-  <!-- Automotive display safety; needs system/software_defined_vehicle -->
-  <remove-project path="packages/services/display_safety" />
 </manifest>
