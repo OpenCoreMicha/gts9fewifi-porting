@@ -5,7 +5,8 @@
      Groups: hardware/qcom-caf, vendor/qcom, device/qcom, hardware/qcom,
      system/software_defined_vehicle (+ packages/services/display_safety), device/google
      (except cuttlefish, used by platform_testing), device/sample,
-     hardware/nxp, hardware/st, hardware/broadcom, hardware/ti. -->
+     hardware/broadcom, hardware/ti. (hardware/nxp and hardware/st are kept: system/sepolicy
+     requires their service fuzzers, e.g. nfc_service_fuzzer.) -->
 <manifest>
   <remove-project path="device/google/atv" />
   <remove-project path="device/google/contexthub" />
@@ -25,12 +26,6 @@
   <remove-project path="device/sample" />
   <remove-project path="hardware/broadcom/libbt" />
   <remove-project path="hardware/broadcom/wlan" />
-  <remove-project path="hardware/nxp/keymint" />
-  <remove-project path="hardware/nxp/nfc" />
-  <remove-project path="hardware/nxp/nxp_mcu_loader" />
-  <remove-project path="hardware/nxp/secure_element" />
-  <remove-project path="hardware/nxp/uwb" />
-  <remove-project path="hardware/nxp/weaver" />
   <remove-project path="hardware/qcom-caf/bootctrl" />
   <remove-project path="hardware/qcom-caf/common" />
   <remove-project path="hardware/qcom-caf/msm8953/audio" />
@@ -103,9 +98,6 @@
   <remove-project path="hardware/qcom/sm8150/display" />
   <remove-project path="hardware/qcom/sm8150/gps" />
   <remove-project path="hardware/qcom/wlan" />
-  <remove-project path="hardware/st/nfc" />
-  <remove-project path="hardware/st/secure_element" />
-  <remove-project path="hardware/st/secure_element2" />
   <remove-project path="hardware/ti/am57x" />
   <remove-project path="system/software_defined_vehicle/automotive_services" />
   <remove-project path="system/software_defined_vehicle/common" />
