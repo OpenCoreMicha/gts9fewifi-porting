@@ -285,10 +285,23 @@ Way back: `firmware/sboot-swap/BL_X510XXSGEZI3_sboot-X510XXS8CYG1.tar.md5` + sto
 (none imported yet)
 
 ## Temporary workarounds (BUILD_BROKEN_*, ALLOW_MISSING_DEPENDENCIES, etc.)
-| Workaround | Reason | How to remove |
+None at the moment. (Resolved 2026-12-26: kernel clang outside the tree, see "Repositories"; local-only repos, now on GitHub.)
+
+## Repositories (published 2026-12-26)
+All on github.com/OpenCoreMicha, commits authored with the GitHub noreply address (no personal email):
+| Repo | Branch | Visibility |
 |---|---|---|
-| Kernel clang r450784d from `~/android/toolchains` (outside the tree) | LineageOS has no r450784d; clang 22 fails on Samsung code (124 errors) | Host r450784d in a Git LFS repo, add it to the local manifest (see Phase 2 toolchain notes) |
-| Kernel, device, vendor, slsi-linaro/config and slsi-linaro/graphics repos are local-only (no remotes) | not pushed yet | Push to the user's GitHub, add them to the local manifest. **Until then, after any `repo sync`: `git checkout lineage-24.0-s5e8835` in hardware/samsung_slsi-linaro/config and .../graphics** (repo resets them to the pinned LineageOS commits; happened once on 2026-12-26 and was restored) |
+| android_kernel_samsung_s5e8835 | lineage-24.0 | public |
+| android_device_samsung_s5e8835-common | lineage-24.0 | public |
+| android_device_samsung_gts9fewifi | lineage-24.0 | public |
+| android_hardware_samsung_slsi-linaro_config (fork of LineageOS) | lineage-24.0-s5e8835 | public |
+| android_hardware_samsung_slsi-linaro_graphics (fork of LineageOS) | lineage-24.0-s5e8835 | public |
+| proprietary_vendor_samsung_s5e8835-common | lineage-24.0 | **private** (SSH, owner only; others run extract-files.py on X510XXSGEZI3) |
+| proprietary_vendor_samsung_gts9fewifi | lineage-24.0 | **private** |
+| gts9fewifi-porting (this log, INSTALL.md, tools, manifests) | main | public |
+`.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) fetches them pinned to exact commits. Verified 2026-12-26 by moving the local copies to `~/android/local-backup/` and re-fetching all 7 with `repo sync`: every HEAD matched.
+Kernel compiler: run `device/samsung/s5e8835-common/scripts/fetch-kernel-clang.sh` once from the source top. It downloads AOSP clang r450784d from `platform/prebuilts/clang/host/linux-x86` at android13-release commit `f3480869e8ae`, checks the version string and installs to `prebuilts/clang/kernel/linux-x86/clang-r450784d` (no Android.bp/.mk inside). Verified byte-identical to the toolchain used for all kernel builds. BoardConfigCommon stops with a clear error if it is missing.
+Working in the fresh clones: repo checks them out detached; named branches were recreated and `user.email` set to the noreply address per repo; repo's `github` remote fetches over HTTPS, so each clone has an SSH push URL.
 
 ## Open bugs
 (none yet: port not started)
