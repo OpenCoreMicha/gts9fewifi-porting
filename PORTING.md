@@ -1,10 +1,10 @@
 # LineageOS 24.0 port — Samsung Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
 
 ## Current milestone
-**Phase 1 (inventory) done, 2026-12-26.** Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
+**Phase 2 (kernel) in progress, 2026-12-26: step 1 done (unmodified source build matches stock ABI and device trees).** Phase 1 (inventory) done 2026-12-26. Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
 
 ## Next step
-1. Phase 2: import the UCEZE4 kernel tree + SGEZI3 delta into `kernel/samsung/s5e8835`, build it unmodified with Samsung's settings, and compare against the stock `5.15.189-android13-3-33478785` kernel and modules.
+1. Phase 2 next: split config (`s5e8835_defconfig` + `gts9fewifi.config`), disable UH/RKP/KDP, DEFEX, PROCA, FIVE, MODULE_SIG, KNOX_NCM like LineageOS s5e8825; wire the kernel into the LineageOS build (inline build, dtb/dtbo cfg, vendor_boot/vendor_dlkm module lists); check that kernel + modules come from one build (vermagic + CRCs).
 2. Save the stock baseline logs to `baseline/` as soon as adb is authorised (tablet showed `unauthorized`, then disconnected).
 3. Phase 2: import the UCEZE4 kernel tree + SGEZI3 delta.
 
@@ -138,6 +138,34 @@ Logical: system/vendor `avb=vbmeta_system` + `avb_keys=` (GSI keys); system_dlkm
 - Phase 2 import plan: UCEZE4 tree as one commit, then the SGEZI3 delta as a second commit. Extracted copy for inspection: scratchpad `osrc/kernel` (temporary, not the import).
 - Correction to the task brief: `s5e8835-gts9fewifixx_defconfig` **does exist** in Samsung's official SM-X510 source. Repo A's name was right; only its prebuilt-kernel usage is wrong.
 - Stock defconfig security features (from the SGEZI3 defconfig): `UH=y RKP=y KDP=y KDP_CRED=y`, `LTO_CLANG_THIN=y`, `CFI_CLANG=y` + `CFI_CLANG_SHADOW`, `MODULE_SIG=y MODULE_SIG_PROTECT=y MODULE_SIG_ALL=y` (sha1), `TRIM_UNUSED_KSYMS=y`. 2308 `=y`, 311 `=m`. Drivers seen: `DRM_SAMSUNG_DPU=m`, `SCSC_WLAN=m` (MAC from `/efs/wifi/.mac.info`), `SND_SOC_CS35L45=m`, `SEC_NFC=m` with `SEC_NFC_PRODUCT_N5` (NFC is in the defconfig of a Wi-Fi tablet; whether NFC hardware exists is UNVERIFIED, check on stock).
+
+## Phase 2: kernel (2026-12-26)
+Tree: `~/android/lineage/kernel/samsung/s5e8835`, branch `sep-16.0/stock` (local git, no remote yet):
+- `f675bc7` Import SM-X510 kernel source X510XXUCEZE4 (unmodified, file modes normalised)
+- `b4f8f82` Update to SM-X510 kernel source X510XXSGEZI3 (15-file delta)
+- `7d51e6bfe` arm64: dts: s5e8835: fix strings mangled by decompilation
+
+Toolchain: AOSP **clang r450784d** (`~/android/toolchains/clang-r450784d`, from `platform/prebuilts/clang/host/linux-x86` branch `android13-release`). Its version string is identical to the one in the stock kernel. The LineageOS tree has no r450784d (only r416183b for kernels, and newer host clangs).
+
+**Unmodified build (step 1), verified 2026-12-26:** out-of-tree `O=~/android/kbuild/stock-repro`, Samsung `build_kernel.sh` env (`LLVM=1 ARCH=arm64 TARGET_SOC=s5e8835 PLATFORM_VERSION=13 ANDROID_MAJOR_VERSION=t DTC_FLAGS=-@ DEPMOD=depmod`) plus `BRANCH=android13-5.15 KMI_GENERATION=3 LOCALVERSION=-33478785`. 9m38s at `-j16`, no errors (only Python 3.14 `SyntaxWarning`s from `scripts/crypto/ELF.py`).
+- `kernel.release` = `5.15.189-android13-3-33478785`, same as stock.
+- **Where the "3" comes from:** `scripts/setlocalversion` prints `-$(BRANCH)-$(KMI_GENERATION)$(LOCALVERSION)`. Samsung's build server passes `KMI_GENERATION=3` and `LOCALVERSION=-33478785`; `build.config.common`'s `KMI_GENERATION=8` is not used by plain `make`. Open question closed.
+- `Image` 39356928 B, the same size as stock (bytes differ: build host/time/path strings).
+- Modules: **282 built, the same 282 names** as stock vendor_boot (280) + vendor_dlkm (2). vermagic identical.
+- **Symbol CRCs: all 15249 symbol imports of the 282 stock modules match our `Module.symvers`, 0 mismatches, 0 missing.** The ABI is identical to stock, so stock modules would load on our kernel (useful for one-part-at-a-time fault isolation).
+- Device trees: Samsung's DTS files are decompiled output (flattened, no `#include`). There is no Makefile for `samsung/gts9fewifi`, so the overlays are compiled by hand with `dtc -@`. Three strings in `s5e8835.dts` were mangled by the decompile ambiguity (`"\0"` + digit read as an octal escape) and are fixed in `7d51e6bfe`. After the fix, decompiled `s5e8835.dtb` = stock vendor_boot dtb (0 diff lines) and `gts9fewifi_eur_open_w00_r00/r01/r04.dtbo` = stock dtbo entries 0/1/2 (0 diff lines, including `__symbols__`/`__fixups__`).
+
+Security features, stock vs LineageOS s5e8825 (`LineageOS/android_kernel_samsung_s5e8825` `3d3bcf4`, `s5e8825_defconfig`):
+| Option | Stock gts9fewifi | LineageOS s5e8825 | Plan |
+|---|---|---|---|
+| UH / RKP / KDP / KDP_CRED | y | UH not set (RKP/KDP gone) | disable |
+| SECURITY_DEFEX | y | not set | disable |
+| PROCA | y | absent | disable |
+| FIVE | y | not set | disable |
+| MODULE_SIG / MODULE_SIG_PROTECT | y | not set | disable |
+| KNOX_NCM | y | not set | disable |
+| TRIM_UNUSED_KSYMS | y | **y (kept)** | keep (all modules built together) |
+| CFI_CLANG / LTO_CLANG_THIN | y | y | keep |
 
 ## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
 - Base: ColorOS 17 GSI (MediaTek `mssi_64_cn_armv82`, CP2A.260605.016), released as "BabaOS"; also an Infinity-X 3.5 GSI image in `originals/`. It ran on **One UI 7 `X510XXS8CYG1` vendor** (TWRP and vbmeta in that project are CYG1).
