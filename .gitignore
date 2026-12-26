@@ -3,3 +3,4 @@ firmware/
 *.tar.gz
 *.part
 __pycache__/
+baseline/

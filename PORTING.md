@@ -176,6 +176,49 @@ Security features, stock vs LineageOS s5e8825 (`LineageOS/android_kernel_samsung
 | TRIM_UNUSED_KSYMS | y | **y (kept)** | keep (all modules built together) |
 | CFI_CLANG / LTO_CLANG_THIN | y | y | keep |
 
+## Stock baseline (2026-12-26, tablet on stock 8.5 Magisk)
+Saved read-only to `baseline/stock-X510XXSGEZI3/` (git-ignored; serials, em.did, ap_serial and MACs scrubbed): getprop, lshal, dumpsys -l, logcat -b all, dmesg, uname, /proc/modules, cmdline, bootconfig, mounts, by-name, vendor/odm VINTF manifests (vendor fragments were taken from the identical firmware build instead).
+- uname `5.15.189-android13-3-33478785` (same as the firmware). Bootconfig has `lcdtype=5042752`, `mcd-panel.boot_panel_id=5042752`, `mcd-panel.board_rev=4`.
+- **Panel on this tablet: CSOT** (`/sys/class/lcd/panel/lcd_type` = `CSO_4CF240`, id `4c f2 40`), so the NT36523 touch. BOE/HX83102J: no unit, untested.
+- Display modes 30 / 60 / 90 Hz (SurfaceFlinger).
+- **NFC: no hardware.** No `android.hardware.nfc` feature, no `/dev/sec-nfc`. `sec_nfc.ko` is loaded but unused (refcount 0). Drop `products/sec_nfc` and the NFC packages.
+- **Vibrator: no hardware.** No vibrator feature, no `/sys/class/sec/motor` or `timed_output`. Drop the vibrator HAL.
+- **Fingerprint:** `/sys/class/fingerprint/fingerprint` vendor `GOODIX`, name `GW39B`, type_check 6. Side sensor (features: fingerprint, face).
+- **GNSS / CP:** `cpboot-daemon` (`cbd`) runs on stock although `ro.radio.noril=yes`; `/dev/umts_*` exist; GNSS runs through `gpsd` + `vendor.samsung.hardware.gnss-service` on `/dev/gnss_ipc`. Keep cbd, the RADIO firmware, gpsd and the GNSS HAL until GNSS is proven working in the port; only then test without CP.
+- Input devices: `sec_touchscreen`, `sec_e-pen` (digitiser present without a pen), `hall`, `hall_logical`, `hall_wacom`, `grip_sensor_wifi`, `grip_notifier`, `gpio_keys`, `s2mpu15-power-keys`.
+- Sensors (sensorservice): LSM6DSOTR accel/gyro, AK09918C magnetometer, VEML3235O light (+ CCT, auto brightness), Samsung hall IC, A96T3X6 Wi-Fi grip, plus Samsung virtual sensors.
+- Cameras: 3 camera devices reported (back HI1337, front IMX355 per modules; third is likely a logical/aux device, UNVERIFIED).
+- Wi-Fi enabled and BT on at capture time; audio flinger has output threads. Battery present, 100 %, USB charging seen in logcat.
+- microSD: none inserted at capture time (`sm list-volumes` shows only private/emulated), slot UNVERIFIED on stock.
+- Keyboard cover: none attached (`/sys/class/sec/sec_keyboard` absent at capture time).
+
+## Hardware status table
+Status values: WORKS (user-confirmed or log evidence), BROKEN, PARTIAL, UNTESTED, N/A.
+| Item | Stock 8.5 | Port | Evidence / notes |
+|---|---|---|---|
+| Display 60/90 Hz, brightness | WORKS (modes 30/60/90) | UNTESTED | baseline dumpsys; screen cracked, compare faults with stock |
+| Touch CSOT NT36523 | WORKS (user uses it) | UNTESTED | this tablet is CSOT |
+| Touch BOE HX83102J | no unit | UNTESTED | cannot test |
+| GPU | WORKS | UNTESTED | |
+| USB / adb / MTP | WORKS (adb used for baseline) | UNTESTED | |
+| Encryption / lock screen | WORKS | UNTESTED | FBE wrappedkey_v0 |
+| Wi-Fi | WORKS (enabled at capture) | UNTESTED | |
+| Bluetooth | ON at capture | UNTESTED | |
+| Audio (CS35L45, mics, BT, USB) | output threads up | UNTESTED | per-path not checked yet |
+| Charging / battery | WORKS (USB charging in logcat) | UNTESTED | |
+| Sensors / rotation | sensors present | UNTESTED | |
+| S Pen | digitiser present | UNTESTED | user has no S Pen |
+| Fingerprint (Goodix GW39B, side) | to test on stock | UNTESTED | old ROM never set it up |
+| Cameras (HI1337, IMX355) | 3 devices reported | UNTESTED | |
+| Video decode/encode | | UNTESTED | |
+| DRM (Widevine) | | UNTESTED | |
+| GNSS | gpsd + HAL running | UNTESTED | via cbd/CP |
+| microSD | slot UNVERIFIED | UNTESTED | no card at capture |
+| Keyboard cover | | UNTESTED | none attached |
+| Suspend / battery drain | | UNTESTED | |
+| NFC | N/A (no hardware) | N/A | |
+| Vibrator | N/A (no hardware) | N/A | |
+
 ## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
 - Base: ColorOS 17 GSI (MediaTek `mssi_64_cn_armv82`, CP2A.260605.016), released as "BabaOS"; also an Infinity-X 3.5 GSI image in `originals/`. It ran on **One UI 7 `X510XXS8CYG1` vendor** (TWRP and vbmeta in that project are CYG1).
 - Fingerprint: that project's COMPATIBILITY.md says **"NOT TESTED (not needed, user decision)"**. **Resolved (user, 2026-12-25):** fingerprint was never set up in that ROM. It was not a bug, so no known fingerprint defect carries over. In the port it is a normal bring-up item: side-mounted sensor, verify on stock 8.5 first.
