@@ -1,10 +1,10 @@
 # LineageOS 24.0 port — Samsung Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
 
 ## Current milestone
-**Phase 1 (inventory) in progress, 2026-12-26.** Stock firmware fully inventoried (below). `lineage-24.0` sync running in `~/android/lineage` (shallow, `--depth=1`), log at `~/android/lineage-sync.log`. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
+**Phase 1 (inventory) done, 2026-12-26.** Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
 
 ## Next step
-1. Phase 1 remaining: finish the sync; check that `lineage-24.0` still accepts a target-level-7 / API-33 vendor (FCM matrices, HIDL composer 2.4 deprecation); write the pinned `.repo/local_manifests/gts9fewifi.xml`.
+1. Phase 2: import the UCEZE4 kernel tree + SGEZI3 delta into `kernel/samsung/s5e8835`, build it unmodified with Samsung's settings, and compare against the stock `5.15.189-android13-3-33478785` kernel and modules.
 2. Save the stock baseline logs to `baseline/` as soon as adb is authorised (tablet showed `unauthorized`, then disconnected).
 3. Phase 2: import the UCEZE4 kernel tree + SGEZI3 delta.
 
@@ -102,6 +102,9 @@ Logical: system/vendor `avb=vbmeta_system` + `avb_keys=` (GSI keys); system_dlkm
 | products/ril, udfps, aod | — | **remove** for gts9fewifi |
 | products/sec_nfc | `sec_nfc.ko` loaded, `SEC_NFC_PRODUCT_N5` | check on the tablet whether NFC hardware exists |
 | products/tablet | — | use |
+
+### lineage-24.0 vs this vendor (checked after sync)
+`hardware/interfaces/compatibility_matrices/compatibility_matrix.7.xml` is still present (allows `graphics.composer` HIDL 2.1-4 and composer3 1); `prebuilts/vndk/v33` and `system/sepolicy/prebuilts/api/33.0` are present. A target-level-7 / API-33 vendor is supported. (s5e8825 devices ship API 31 on this branch.) Upstream `hardware/samsung_slsi-linaro/config` (`5120508`) has **no `BoardConfig8835.mk`**, as expected.
 
 ## Build machine (checked 2026-12-25)
 | Check | Result | Required | Status |

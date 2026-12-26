@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- gts9fewifi (SM-X510) LineageOS 24.0 port. Pinned to lineage-24.0 HEADs on 2026-12-26.
+     Dependencies copied from LineageOS s5e8825-common lineage.dependencies (e48357da8f67).
+     Our own device/kernel/vendor repos are added once they exist. -->
+<manifest>
+  <project path="device/samsung_slsi/sepolicy" name="LineageOS/android_device_samsung_slsi_sepolicy" remote="github" revision="b8530bcb8d9966fd0f29237fc3faee4dc397007f" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi/libbt" name="LineageOS/android_hardware_samsung_slsi_libbt" remote="github" revision="3e0feef118e260e04f10104be156f6c36ce9e60c" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi/scsc_wifibt/wifi_hal" name="LineageOS/android_hardware_samsung_slsi_scsc_wifibt_wifi_hal" remote="github" revision="033d40050c5e23120a5dd0612270cb137a16b300" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib" name="LineageOS/android_hardware_samsung_slsi_scsc_wifibt_wpa_supplicant_lib" remote="github" revision="2de36b57df7e04dd8d99e893782afd475c7c605b" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/config" name="LineageOS/android_hardware_samsung_slsi-linaro_config" remote="github" revision="512050873c2374c92e7f745cf7764afd1f6a61e5" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/codec2" name="LineageOS/android_hardware_samsung_slsi-linaro_codec2" remote="github" revision="8d7023886d2db0da61ebdad5011c66e6c7083cd8" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/exynos" name="LineageOS/android_hardware_samsung_slsi-linaro_exynos" remote="github" revision="4ad6097665af3796d9d6fd98cfe47d4d5d878e0d" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/exynos5" name="LineageOS/android_hardware_samsung_slsi-linaro_exynos5" remote="github" revision="7a7c982313e0821898ef9c696d3e12da95cfe037" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/graphics" name="LineageOS/android_hardware_samsung_slsi-linaro_graphics" remote="github" revision="9238b4f843904b537062d4bf756d80d3b0f3763b" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/interfaces" name="LineageOS/android_hardware_samsung_slsi-linaro_interfaces" remote="github" revision="a90aa8f9674c5f21a5f829864c023ccf9613fc76" upstream="lineage-24.0" clone-depth="1" />
+  <project path="hardware/samsung_slsi-linaro/openmax" name="LineageOS/android_hardware_samsung_slsi-linaro_openmax" remote="github" revision="a1fd632b4f0788839f11da5496f989d5679c354d" upstream="lineage-24.0" clone-depth="1" />
+</manifest>
