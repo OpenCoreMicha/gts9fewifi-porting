@@ -1,10 +1,10 @@
 # LineageOS 24.0 port — Samsung Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
 
 ## Current milestone
-**Phase 2 (kernel) done, 2026-12-26** (unmodified build matches stock ABI and DTs; config split proven; Samsung security features disabled; kernel + 282 modules from one build with consistent vermagic/CRCs; toolchain = r450784d). Wiring into the LineageOS build (TARGET_KERNEL_*, dtb/dtbo cfg, module lists) happens in the Phase 3 device trees. Step 6 (newer 5.15.x) waits until the tablet boots reliably. Phase 1 (inventory) done 2026-12-26. Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
+**Phase 3 (device trees and blobs) in progress, 2026-12-26.** Common and device trees forked with history and adapted (see Phase 3 section); blob lists not done yet. **Phase 2 (kernel) done, 2026-12-26** (unmodified build matches stock ABI and DTs; config split proven; Samsung security features disabled; kernel + 282 modules from one build with consistent vermagic/CRCs; toolchain = r450784d). Wiring into the LineageOS build (TARGET_KERNEL_*, dtb/dtbo cfg, module lists) happens in the Phase 3 device trees. Step 6 (newer 5.15.x) waits until the tablet boots reliably. Phase 1 (inventory) done 2026-12-26. Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
 
 ## Next step
-1. Phase 3: create `device/samsung/s5e8835-common` and `device/samsung/gts9fewifi` from s5e8825-common/a53x (+ gta4xls tablet parts), `BoardConfig8835.mk` in our fork of slsi-linaro/config, extract-files.py with the 8.5 blobs (64-bit only).
+1. Phase 3 next: regenerate `proprietary-files.txt` (common + device) from the X510XXSGEZI3 vendor (64-bit only, 8.5 `/vendor/tee` directly), fix `extract-files.py` blob fixups, review fstab/init/ueventd/usb rc, VINTF manifest, power hints, sepolicy, overlays (gta4xls tablet parts), then the first `breakfast gts9fewifi` and image builds.
 2. Save the stock baseline logs to `baseline/` as soon as adb is authorised (tablet showed `unauthorized`, then disconnected).
 3. Phase 2: import the UCEZE4 kernel tree + SGEZI3 delta.
 
@@ -218,6 +218,17 @@ Status values: WORKS (user-confirmed or log evidence), BROKEN, PARTIAL, UNTESTED
 | Suspend / battery drain | | UNTESTED | |
 | NFC | N/A (no hardware) | N/A | |
 | Vibrator | N/A (no hardware) | N/A | |
+
+## Phase 3: device trees (2026-12-26)
+Repos (local branches, no remotes yet; cloned **with full LineageOS history** so original authorship is kept):
+- `device/samsung/s5e8835-common` from `LineageOS/android_device_samsung_s5e8825-common` lineage-24.0 `e48357d`, branch `lineage-24.0-s5e8835`: `9fb8d23` rename; `1b0ca7b` split fingerprint out of phone (adds `/dev/goodix_fp` perms from stock); `b4670aa` drop phone/ril/udfps/aod/sec_nfc/st_nfc; `98e64c4` drop vibrator HAL; `fb9ee01` kernel env (`TARGET_SOC`, `PLATFORM_VERSION=13`, `ANDROID_MAJOR_VERSION=t`), clang r450784d path, vendor_dlkm load list; `c39477f` partitions (super 12817793024, group 12813598720, cache 419430400, init_boot 16777216 header v4); `2a9678c` shipping API 33.
+- `device/samsung/gts9fewifi` from `LineageOS/android_device_samsung_a53x` lineage-24.0 `a450966`, branch `lineage-24.0-gts9fewifi`: `52023d3` rename; `c3dd7a1` device.mk for a Wi-Fi tablet (tablet + fingerprint products, density 280, no unify); `945cd27` identity + `VENDOR_SECURITY_PATCH := 2026-09-05`; `e7b0e66` dtbo.cfg + modules.load (280) + modules.load.vendor_dlkm (2).
+- `hardware/samsung_slsi-linaro/config` branch `lineage-24.0-s5e8835`: `87153a7` add `BoardConfig8835.mk` (kernel 5.15; MFC decodes 10-bit so no `BOARD_UNSUPPORT_10BIT`; AFBC from `ro.vendor.ddk.set.afbc=1`; gralloc 4; HDR plugins `libhdr10p_meta_plugin_default`/`libhdr_plugin` as shipped in stock; scaler `mscl_votf` and a few display flags marked UNVERIFIED in the file).
+- Kernel `7200d4ba4`: gts9fewifi overlays moved from `dtbo-y` (ignored by this kernel's Makefile.lib) to `dtb-y`, `DTC_FLAGS := -@` in the dts Makefile. `make dtbs` output = stock vendor_boot dtb + dtbo entries 0/1/2 (full decompile, 0 diff lines).
+
+Stock facts used: CPU 4x Cortex-A78 (0xd41) + 4x Cortex-A55 (0xd05), dotprod; `ro.product.board`/`ro.hardware` = s5e8835; stock odm holds only build.prop and precompiled sepolicy (no odm partition built); stock blob names `camera.s5e8835.so`, `audio.primary.s5e8835.so`, `hwcomposer.s5e8835.so`, `libhdr_plugin.so` (no `libdpuhdr10p_*`).
+
+**Bootloader-version dependency (flagged):** `ro.boot.bootloader` = `X510XXS8CYG1` (the swapped One UI 7 sboot) while TrustZone (tzsw/tzar) is X510XXSGEZI3. a53x's `products/unify` bind-mounts TEE trusted apps from `/vendor/firmware/tee/${ro.boot.bootloader}`; doing that here would pair One UI 7 TAs with 8.5 TrustZone. We ship the stock 8.5 `/vendor/tee` (23 TAs on the tablet) directly and do not use unify. Anything else keyed on `ro.boot.bootloader` must be checked the same way.
 
 ## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
 - Base: ColorOS 17 GSI (MediaTek `mssi_64_cn_armv82`, CP2A.260605.016), released as "BabaOS"; also an Infinity-X 3.5 GSI image in `originals/`. It ran on **One UI 7 `X510XXS8CYG1` vendor** (TWRP and vbmeta in that project are CYG1).
