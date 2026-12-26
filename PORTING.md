@@ -261,6 +261,19 @@ Stock facts used: CPU 4x Cortex-A78 (0xd41) + 4x Cortex-A55 (0xd05), dotprod; `r
 
 **Bootloader-version dependency (flagged):** `ro.boot.bootloader` = `X510XXS8CYG1` (the swapped One UI 7 sboot) while TrustZone (tzsw/tzar) is X510XXSGEZI3. a53x's `products/unify` bind-mounts TEE trusted apps from `/vendor/firmware/tee/${ro.boot.bootloader}`; doing that here would pair One UI 7 TAs with 8.5 TrustZone. We ship the stock 8.5 `/vendor/tee` (23 TAs on the tablet) directly and do not use unify. Anything else keyed on `ro.boot.bootloader` must be checked the same way.
 
+## Phase 5 flash plan (prepared 2026-12-26, nothing flashed yet)
+Evidence:
+- Official LineageOS a53x (same Samsung Exynos bootloader family) install flow, from the wiki source `LineageOS/lineage_wiki` (`_includes/templates/recovery_install_samloader_rs.md`, `_data/devices/a53x.yml`; wiki.lineageos.org itself returns 403 to automated fetches): unlocked bootloader, device on a pinned firmware (`required_bootloader` per model, `before_install: needs_specific_android_fw`), flash **only `recovery.img` to `RECOVERY`** in Download Mode with samloader-rs (`samloader flash --partition RECOVERY recovery.img --no-reboot`), then reboot straight into recovery (Vol Down + Power ~8-10 s until black, then Vol Up + Power with USB connected), otherwise stock restores its recovery. No separate vbmeta flash.
+- **The tablet's current vbmeta (read-only dump) already has `Flags: 3`** (verification + hashtree disabled), Samsung key `b6924fd4…`, rollback 0; stock X510XXSGEZI3 vbmeta has `Flags: 0`. `vbmeta_system` on the device: flags 0. So the bootloader already boots modified images (as with the Magisk boot image), and a custom recovery can be flashed alone.
+- Our build: `BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS := --flags 3`, `BOARD_AVB_RECOVERY_ALGORITHM := NONE`, rollback 0 (as s5e8825-common). The ROM package brings its own vbmeta.
+
+Plan (each write step needs the user's OK with the exact command, per rule 1):
+1. Before flashing: run `tools/compare_images.py firmware/X510XXSGEZI3/images out/target/product/gts9fewifi` and explain every difference; check our `recovery.img` <= 100663296 bytes, header v2, rollback 0.
+2. Recovery only: heimdall (installed) or samloader-rs, `RECOVERY` partition. Undo: flash stock `recovery.img` from the X510XXSGEZI3 AP (same command), or the full way-back set.
+3. Boot recovery immediately; confirm display, touch (CSOT/NT36523), adb, and that Download Mode still works.
+4. Then the ROM via recovery (format data, `adb sideload`).
+Way back: `firmware/sboot-swap/BL_X510XXSGEZI3_sboot-X510XXS8CYG1.tar.md5` + stock 8.5 AP + HOME_CSC (keeps data) / CSC (wipes). Never the plain 8.5 BL.
+
 ## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
 - Base: ColorOS 17 GSI (MediaTek `mssi_64_cn_armv82`, CP2A.260605.016), released as "BabaOS"; also an Infinity-X 3.5 GSI image in `originals/`. It ran on **One UI 7 `X510XXS8CYG1` vendor** (TWRP and vbmeta in that project are CYG1).
 - Fingerprint: that project's COMPATIBILITY.md says **"NOT TESTED (not needed, user decision)"**. **Resolved (user, 2026-12-25):** fingerprint was never set up in that ROM. It was not a bug, so no known fingerprint defect carries over. In the port it is a normal bring-up item: side-mounted sensor, verify on stock 8.5 first.
