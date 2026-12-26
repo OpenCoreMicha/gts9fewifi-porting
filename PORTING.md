@@ -234,6 +234,12 @@ Stock facts used: CPU 4x Cortex-A78 (0xd41) + 4x Cortex-A55 (0xd05), dotprod; `r
 - 8.5 differences from s5e8825: camera is one `camera.s5e8835.so` (no libexynoscamera3/plugins); NN is the ENN stack (`libenn_*`), not eden, so the eden NN service and its blobs are dropped for now; GNSS is `gps.sh` -> `gpsd` + AIDL `vendor.samsung.hardware.gnss-service` (gnss-V2 + Samsung gnss-V3), no `gnss.bin`, no `gnss@2.1-impl`; Wi-Fi firmware `mx140.bin` + `mx140_*.hcf` (no `mx140_t.bin`); TEEGRIS rc is `teegris.rc` (not `teegris_v4.rc`); `/vendor/tee` has 26 files (`driver/`, `tui/`); SoundBooster `lib_SoundBooster_ver1130.so`; DQE has panel files for `nt36523n_gts9fe` and `hx83102j_gts9fe`. **8.5 ships fingerprint, face and camera unihal as signed vendor APEXes** (`com.samsung.android.biometrics.fingerprint.signed.apex`, `...face.signed.apex`, `...camera.unihal.signed.apex`, plus authfw TA and swcodec); how the LineageOS fingerprint/camera HALs use them is open.
 - **s5e8825 blob fixups do not carry over:** the gpsd patch (`scripts/blob-patches/gpsd.py`) targets a gpsd with an appended `gnss.bin` at file offset 0x2daa30, which the 8.5 gpsd is not; 8.5 keymint libs already link `keymint-V2-ndk`/`secureclock-V1-ndk` (no `ndk_platform` renames); 8.5 sensor libs do not import `android::Thread::run` (no `libutils-v32` rewrite) but still need `libhidltransport.so` removed. Remaining fixups (libcrypto-v33, shims) to be decided from a symbol check after the first build.
 
+**Blob lists and extraction (2026-12-26):**
+- `s5e8835-common` `59d65a3` GNSS: stock AIDL service (android.hardware.gnss V2 + vendor.samsung.hardware.gnss V3 in the device manifest; gpsd blob patch deleted); `e10b740` drop the eden NN service; `40cd2fd` regenerate proprietary files (common list 109 entries, common device list 68, all verified present in X510XXSGEZI3); `8cd7d29` drop kernel from lineage.dependencies.
+- `gts9fewifi` `c3bee59` regenerate proprietary files (25 entries: CS35L45, DBMD8, SoundBooster ver1130, HI1337/IMX355 setfiles, NT36523/HX83102J touch, STM32 keyboard, W9021 pen, A96T396 grip; touch/pen/keyboard firmware also to vendor_ramdisk as on stock, touch/pen to recovery), modem.bin as firmware; `121a7e1` drop NFC dependency.
+- Extraction: `extract-files.py` (run with `PYTHONPATH=tools/extract-utils`) from `firmware/X510XXSGEZI3/dump` (symlinks to the extracted vendor/odm/vendor_dlkm/system_dlkm + modem.bin). Output committed as local repos `vendor/samsung/s5e8835-common` (`2cfd7c2`, 113 files) and `vendor/samsung/gts9fewifi` (`f46c310`, 98 files).
+- **Correction:** Phase 1 marked `hardware/samsung` as present, but only the nested `hardware/samsung/nfc` project from the default manifest was there. `LineageOS/android_hardware_samsung` (`2a94607df4a5`) is now pinned in the local manifest and synced (Samsung AIDL HALs incl. fingerprint, camera, keymint, health, usb, touch, spen, and `vintf/samsung_framework_compatibility_matrix.xml`, which lists `vendor.samsung.hardware.gnss`).
+
 **Bootloader-version dependency (flagged):** `ro.boot.bootloader` = `X510XXS8CYG1` (the swapped One UI 7 sboot) while TrustZone (tzsw/tzar) is X510XXSGEZI3. a53x's `products/unify` bind-mounts TEE trusted apps from `/vendor/firmware/tee/${ro.boot.bootloader}`; doing that here would pair One UI 7 TAs with 8.5 TrustZone. We ship the stock 8.5 `/vendor/tee` (23 TAs on the tablet) directly and do not use unify. Anything else keyed on `ro.boot.bootloader` must be checked the same way.
 
 ## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
@@ -250,7 +256,7 @@ Stock facts used: CPU 4x Cortex-A78 (0xd41) + 4x Cortex-A55 (0xd05), dotprod; `r
 | Workaround | Reason | How to remove |
 |---|---|---|
 | Kernel clang r450784d from `~/android/toolchains` (outside the tree) | LineageOS has no r450784d; clang 22 fails on Samsung code (124 errors) | Host r450784d in a Git LFS repo, add it to the local manifest (see Phase 2 toolchain notes) |
-| Kernel tree `kernel/samsung/s5e8835` is local-only (no remote) | not pushed yet | Push to the user's GitHub, add it to the local manifest |
+| Kernel, device, vendor and slsi-linaro/config repos are local-only (no remotes) | not pushed yet | Push to the user's GitHub, add them to the local manifest |
 
 ## Open bugs
 (none yet: port not started)

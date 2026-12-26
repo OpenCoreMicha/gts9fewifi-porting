@@ -3,6 +3,7 @@
      Dependencies copied from LineageOS s5e8825-common lineage.dependencies (e48357da8f67).
      Our own device/kernel/vendor repos are added once they exist. -->
 <manifest>
+  <project path="hardware/samsung" name="LineageOS/android_hardware_samsung" remote="github" revision="2a94607df4a57460302c54d4310843389430d4b2" upstream="lineage-24.0" clone-depth="1" />
   <project path="device/samsung_slsi/sepolicy" name="LineageOS/android_device_samsung_slsi_sepolicy" remote="github" revision="b8530bcb8d9966fd0f29237fc3faee4dc397007f" upstream="lineage-24.0" clone-depth="1" />
   <project path="hardware/samsung_slsi/libbt" name="LineageOS/android_hardware_samsung_slsi_libbt" remote="github" revision="3e0feef118e260e04f10104be156f6c36ce9e60c" upstream="lineage-24.0" clone-depth="1" />
   <project path="hardware/samsung_slsi/scsc_wifibt/wifi_hal" name="LineageOS/android_hardware_samsung_slsi_scsc_wifibt_wifi_hal" remote="github" revision="033d40050c5e23120a5dd0612270cb137a16b300" upstream="lineage-24.0" clone-depth="1" />
