@@ -1,7 +1,7 @@
 # LineageOS 24.0 port — Samsung Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
 
 ## Current milestone
-**Phase 2 (kernel) in progress, 2026-12-26: step 1 done (unmodified source build matches stock ABI and device trees).** Phase 1 (inventory) done 2026-12-26. Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
+**Phase 2 (kernel) in progress, 2026-12-26: steps 1-4 done** (unmodified build matches stock ABI and DTs; config split proven; Samsung security features disabled and built). Step 5 (one build for kernel + modules, wired into LineageOS) next. Phase 1 (inventory) done 2026-12-26. Stock firmware fully inventoried (below). `lineage-24.0` synced in `~/android/lineage` (shallow `--depth=1`, 133 GB, manifest HEAD `8f999e214b91`; one project, `prebuilts/maven_repo/bumptech`, hit a Google 429 rate limit and succeeded on retry). Local manifest `.repo/local_manifests/gts9fewifi.xml` (copy in `manifests/`) pins the 11 SLSI dependencies of s5e8825-common. Nothing has been written to the tablet. Baseline logs still pending: they need adb authorisation and must be saved before the first flash.
 
 ## Next step
 1. Phase 2 next: split config (`s5e8835_defconfig` + `gts9fewifi.config`), disable UH/RKP/KDP, DEFEX, PROCA, FIVE, MODULE_SIG, KNOX_NCM like LineageOS s5e8825; wire the kernel into the LineageOS build (inline build, dtb/dtbo cfg, vendor_boot/vendor_dlkm module lists); check that kernel + modules come from one build (vermagic + CRCs).
@@ -144,6 +144,9 @@ Tree: `~/android/lineage/kernel/samsung/s5e8835`, branch `sep-16.0/stock` (local
 - `f675bc7` Import SM-X510 kernel source X510XXUCEZE4 (unmodified, file modes normalised)
 - `b4f8f82` Update to SM-X510 kernel source X510XXSGEZI3 (15-file delta)
 - `7d51e6bfe` arm64: dts: s5e8835: fix strings mangled by decompilation
+- `3c8b109e8` arm64: configs: split s5e8835-gts9fewifixx_defconfig
+- `d9ceb2966` disable UH, RKP and KDP; `85393d80d` disable DEFEX; `0485c95ed` disable FIVE and PROCA; `e160c50a6` disable module signing; `91b461300` disable KNOX_NCM
+- `c80dbb309` Add .gitignore for files generated in the source tree
 
 Toolchain: AOSP **clang r450784d** (`~/android/toolchains/clang-r450784d`, from `platform/prebuilts/clang/host/linux-x86` branch `android13-release`). Its version string is identical to the one in the stock kernel. The LineageOS tree has no r450784d (only r416183b for kernels, and newer host clangs).
 
@@ -154,6 +157,10 @@ Toolchain: AOSP **clang r450784d** (`~/android/toolchains/clang-r450784d`, from 
 - Modules: **282 built, the same 282 names** as stock vendor_boot (280) + vendor_dlkm (2). vermagic identical.
 - **Symbol CRCs: all 15249 symbol imports of the 282 stock modules match our `Module.symvers`, 0 mismatches, 0 missing.** The ABI is identical to stock, so stock modules would load on our kernel (useful for one-part-at-a-time fault isolation).
 - Device trees: Samsung's DTS files are decompiled output (flattened, no `#include`). There is no Makefile for `samsung/gts9fewifi`, so the overlays are compiled by hand with `dtc -@`. Three strings in `s5e8835.dts` were mangled by the decompile ambiguity (`"\0"` + digit read as an octal escape) and are fixed in `7d51e6bfe`. After the fix, decompiled `s5e8835.dtb` = stock vendor_boot dtb (0 diff lines) and `gts9fewifi_eur_open_w00_r00/r01/r04.dtbo` = stock dtbo entries 0/1/2 (0 diff lines, including `__symbols__`/`__fixups__`).
+
+**Config split (step 3), verified:** `tools/split_defconfig.py` splits the savedefconfig form into `s5e8835_defconfig` (1082 lines) and `gts9fewifi.config` (71 lines: battery, camera sensors, charger, fingerprint, fuel gauge, hall, pogo keyboard, SM5714 MFD/MUIC/PDIC, NFC, panels, grip sensor, sound, touch/pen). `merge_config.sh -m` of both + `olddefconfig` gives a `.config` identical to Samsung's (2773 set options and all "is not set" lines).
+
+**Security-disabled build (step 4), verified 2026-12-26:** `O=~/android/kbuild/lineage-cfg`, merged config, no BRANCH/KMI/LOCALVERSION. 9m34s, no errors. `kernel.release` `5.15.189-gc80dbb309339`; 282 modules (same names as stock); one vermagic for all; all 15249 module imports resolve against our `Module.symvers` with matching CRCs. **All 15249 imports of the stock modules also match this kernel's CRCs**, so stock modules stay ABI-compatible with the security features off (only the vermagic string differs; set `LOCALVERSION`/`BRANCH`/`KMI_GENERATION` to match if stock modules are needed for fault isolation).
 
 Security features, stock vs LineageOS s5e8825 (`LineageOS/android_kernel_samsung_s5e8825` `3d3bcf4`, `s5e8825_defconfig`):
 | Option | Stock gts9fewifi | LineageOS s5e8825 | Plan |
