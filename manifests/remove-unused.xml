@@ -4,14 +4,12 @@
      parses fewer Android.bp files. Delete this file and run repo sync to undo.
      Groups: hardware/qcom-caf, vendor/qcom, device/qcom, hardware/qcom,
      device/google
-     (except cuttlefish, used by platform_testing), device/sample,
+     (except cuttlefish and its cuttlefish_prebuilts/cuttlefish_vmm, used by platform_testing and assemble_cvd), device/sample,
      hardware/broadcom, hardware/ti. (hardware/nxp and hardware/st are kept: system/sepolicy
      requires their service fuzzers, e.g. nfc_service_fuzzer.) -->
 <manifest>
   <remove-project path="device/google/atv" />
   <remove-project path="device/google/contexthub" />
-  <remove-project path="device/google/cuttlefish_prebuilts" />
-  <remove-project path="device/google/cuttlefish_vmm" />
   <remove-project path="device/google/sdv" />
   <remove-project path="device/google/trout" />
   <remove-project path="device/qcom/sepolicy" />
