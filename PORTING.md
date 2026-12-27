@@ -278,6 +278,11 @@ Plan (each write step needs the user's OK with the exact command, per rule 1):
 4. Then the ROM via recovery (format data, `adb sideload`).
 Way back: `firmware/sboot-swap/BL_X510XXSGEZI3_sboot-X510XXS8CYG1.tar.md5` + stock 8.5 AP + HOME_CSC (keeps data) / CSC (wipes). Never the plain 8.5 BL.
 
+## Recovery build attempt on 16 GB (started 2026-12-27)
+- Machine: 14 GiB usable RAM (old 16 GB stick; new 32 GB ECC REG not installed yet), 64 GB `/swap.img` on ext4 NVMe, 28 threads, 293 GB free, bash. All repos clean and pushed; vendor repos, kernel, device trees, slsi-linaro/config + graphics on `lineage-24.0-s5e8835`, clang r450784d in `prebuilts/clang/kernel/linux-x86/` all present.
+- **Step 4, standalone kernel (no Soong), verified:** `~/android/build-kernel-standalone.sh` (merged `s5e8835_defconfig` + `gts9fewifi.config`, in-tree clang r450784d, `TARGET_SOC`/`PLATFORM_VERSION`/`ANDROID_MAJOR_VERSION` as in BoardConfigCommon): 9m24s at `-j16`, peak RSS 6.9 GB, no errors; `kernel.release` `5.15.189-g6c0b9ace1cea`; 282 modules; `make dtbs` output = stock dtb and dtbo entries 0/1/2 (0 diff lines).
+- Next: `~/android/build-recovery.sh` (`breakfast gts9fewifi`, `NINJA_HIGHMEM_NUM_JOBS=1`, `m -j2 recoveryimage | tee recovery.log`; `-j1` on retry). Known risk: Claude Code reaps its own background shells under memory pressure when idle, so run it from the user's terminal or start Claude Code with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`.
+
 ## Sboot swap: how to tell it from full One UI 7 (2026-12-27)
 Read-only on the tablet (`dd` of by-name partitions, `strings`): `epbl` = **X510XXS8CYG1**; `keystorage`, `harx`, `uh` = **X510XXSGEZI3**. In the PIT, `EPBL` shares the `BOOTLOADER` (sboot) area (block 10240, 2048 blocks), so `epbl` shows the sboot version. `LDFW`, `TZSW`, `TZAR` are in the PIT (blocks 0/2048/2560 of another storage unit) but have **no `/dev/block/by-name` link**, so TrustZone's version cannot be read the same way; it is expected to be X510XXSGEZI3 (flashed from the 8.5 BL), not read directly. Keep the X510XXSGEZI3 blobs/TAs.
 - To distinguish the sboot-swap setup from full One UI 7 at runtime, use **`keystorage`** (GEZI3 here; the One UI 7 value, X510XXS8CYG1, is expected but UNTESTED), not `ro.boot.bootloader`: both setups report `X510XXS8CYG1` there.
