@@ -20,9 +20,9 @@
   <remote name="opencoremicha-ssh" fetch="ssh://git@github.com/" />
 
   <!-- Port repositories -->
-  <project path="device/samsung/s5e8835-common" name="OpenCoreMicha/android_device_samsung_s5e8835-common" remote="github" revision="f68f7aaaff630ccc24744a9a046ffb7924e21357" upstream="lineage-24.0" />
+  <project path="device/samsung/s5e8835-common" name="OpenCoreMicha/android_device_samsung_s5e8835-common" remote="github" revision="c80513e451caeadf189f2edfa75e0615f0e19921" upstream="lineage-24.0" />
   <project path="device/samsung/gts9fewifi" name="OpenCoreMicha/android_device_samsung_gts9fewifi" remote="github" revision="850d6b304838506e4181aabc099f5569a597912e" upstream="lineage-24.0" />
   <project path="kernel/samsung/s5e8835" name="OpenCoreMicha/android_kernel_samsung_s5e8835" remote="github" revision="6c0b9ace1cea45c1369455aeb92e1b768ec10ea1" upstream="lineage-24.0" />
   <project path="vendor/samsung/s5e8835-common" name="OpenCoreMicha/proprietary_vendor_samsung_s5e8835-common" remote="opencoremicha-ssh" revision="84f369aa620a96e21f1359df68eb6bc677190fa4" upstream="lineage-24.0" />
-  <project path="vendor/samsung/gts9fewifi" name="OpenCoreMicha/proprietary_vendor_samsung_gts9fewifi" remote="opencoremicha-ssh" revision="f08a68ef40eee92ec8120d81ca20de5ed20193d7" upstream="lineage-24.0" />
+  <project path="vendor/samsung/gts9fewifi" name="OpenCoreMicha/proprietary_vendor_samsung_gts9fewifi" remote="opencoremicha-ssh" revision="0c1cdb56e9955bf6af2036b1bc86f147d59d1499" upstream="lineage-24.0" />
 </manifest>
