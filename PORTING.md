@@ -278,6 +278,11 @@ Plan (each write step needs the user's OK with the exact command, per rule 1):
 4. Then the ROM via recovery (format data, `adb sideload`).
 Way back: `firmware/sboot-swap/BL_X510XXSGEZI3_sboot-X510XXS8CYG1.tar.md5` + stock 8.5 AP + HOME_CSC (keeps data) / CSC (wipes). Never the plain 8.5 BL.
 
+## Sboot swap: how to tell it from full One UI 7 (2026-12-27)
+Read-only on the tablet (`dd` of by-name partitions, `strings`): `epbl` = **X510XXS8CYG1**; `keystorage`, `harx`, `uh` = **X510XXSGEZI3**. In the PIT, `EPBL` shares the `BOOTLOADER` (sboot) area (block 10240, 2048 blocks), so `epbl` shows the sboot version. `LDFW`, `TZSW`, `TZAR` are in the PIT (blocks 0/2048/2560 of another storage unit) but have **no `/dev/block/by-name` link**, so TrustZone's version cannot be read the same way; it is expected to be X510XXSGEZI3 (flashed from the 8.5 BL), not read directly. Keep the X510XXSGEZI3 blobs/TAs.
+- To distinguish the sboot-swap setup from full One UI 7 at runtime, use **`keystorage`** (GEZI3 here; the One UI 7 value, X510XXS8CYG1, is expected but UNTESTED), not `ro.boot.bootloader`: both setups report `X510XXS8CYG1` there.
+- Therefore `products/unify` (TAs chosen by `ro.boot.bootloader`) must not be used for a ROM meant to support both setups without changing that logic. This port targets the sboot-swap X510XXSGEZI3 setup only and ships the 8.5 `/vendor/tee` directly.
+
 ## Findings from the user's old GSI project (`~/Desktop/Color OS 17 on gts9fewifi`)
 - Base: ColorOS 17 GSI (MediaTek `mssi_64_cn_armv82`, CP2A.260605.016), released as "BabaOS"; also an Infinity-X 3.5 GSI image in `originals/`. It ran on **One UI 7 `X510XXS8CYG1` vendor** (TWRP and vbmeta in that project are CYG1).
 - Fingerprint: that project's COMPATIBILITY.md says **"NOT TESTED (not needed, user decision)"**. **Resolved (user, 2026-12-25):** fingerprint was never set up in that ROM. It was not a bug, so no known fingerprint defect carries over. In the port it is a normal bring-up item: side-mounted sensor, verify on stock 8.5 first.
