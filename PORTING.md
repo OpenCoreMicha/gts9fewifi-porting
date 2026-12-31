@@ -329,3 +329,8 @@ Working in the fresh clones: repo checks them out detached; named branches were 
 
 ## Open bugs
 (none yet: port not started)
+
+### Full ROM build (32 GB ECC REG RAM, 2026-12-30)
+- RAM upgrade done: 30 GiB usable, 28 threads (Xeon E5-2660 v4). Script `~/android/build-rom.sh [jobs]` (`breakfast gts9fewifi`, `NINJA_HIGHMEM_NUM_JOBS=2`, `m -j$JOBS bacon | tee rom.log`, recovery adb key as for recovery builds).
+- **Run 1 (`-j16`, oomd stopped): failed after 1h58m at 79309/172601 steps (45%)**, 2 failures in `hardware/samsung_slsi-linaro/exynos/libexynosutils`, both from our kernel's exported headers (`generated_kernel_includes`): (1) `ExynosMutex.cpp`: `bionic/libc/include/sched.h: redefinition of 'sched_param'`, because Samsung's `include/uapi/linux/sched/types.h` still declares it (bionic's sanitized copy does not); (2) `exynos_format_v4l2.c`: `linux/videodev2_exynos_media.h` not found (Samsung keeps it in `include/linux/`, not exported). Fix: cherry-picked with `-x` from LineageOS/android_kernel_samsung_s5e8825 (lineage-24.0): `42fe1b2686f1` (Kir Kolyshkin, upstream "sched/headers: Move 'struct sched_param' out of uapi…") and `b6d9c9ddb0b9` (Tim Zimmermann, "include: Move videodev2_exynos_media.h to uapi/linux") -> kernel `fd0e9d006`, `3f2f07270`. Verified with `~/android/build-kernel-standalone.sh`: builds, 282 modules, Module.symvers identical to the previous standalone build (0 diff lines; ABI unchanged), exported headers fixed.
+- Other kernel headers included by HAL sources but not exported (`linux/compiler.h`, `linux/ion.h`, `linux/ion_4.19.h`) are only in old-kernel header copies, ION and unused TEE variants; probably not built for us (UNVERIFIED until the build gets there).
