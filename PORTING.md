@@ -1,7 +1,7 @@
 # LineageOS 24.0 port — Samsung Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
 
 ## Current milestone
-**Phase 4: full ROM builds (2027-01-01, run 11): `lineage-24.0-20270101-UNOFFICIAL-gts9fewifi.zip`, sha256 `aacd60d426810c9b39043d10037c00fe79012c92665b8cdf4652b1856992c556`. NOT TESTED: never flashed or booted.** Images compared with stock (see "Full ROM build"). The LineageOS recovery (own kernel) was flashed and boots (2026-12-28, touch works); the recovery in this build adds the adb key (not flashed yet). The tablet's display was replaced (2027-01-01); the new panel is not checked yet.
+**Phase 4: full ROM builds (2027-01-01, run 11): `lineage-24.0-20270101-UNOFFICIAL-gts9fewifi.zip`, sha256 `aacd60d426810c9b39043d10037c00fe79012c92665b8cdf4652b1856992c556`. NOT TESTED: never flashed or booted.** Published as pre-release https://github.com/OpenCoreMicha/gts9fewifi-porting/releases/tag/lineage-24.0-20270101-untested (marked untested; GitHub digest matches). Images compared with stock (see "Full ROM build"). The LineageOS recovery (own kernel) was flashed and boots (2026-12-28, touch works); the recovery in this build adds the adb key (not flashed yet). The tablet's display was replaced (2027-01-01); the new panel is not checked yet.
 
 ## Next step
 1. Check the new display on stock over adb (read-only: panel/touch driver probe in dmesg, /sys), then boot the flashed LineageOS recovery and check touch.
