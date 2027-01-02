@@ -1,9 +1,30 @@
 # LineageOS 24.0 (unofficial) for the Galaxy Tab S9 FE Wi-Fi (SM-X510, gts9fewifi)
 
-> **Status (2026-12-26): not released, not booted yet.** This guide describes how the port is
-> meant to be installed and how to get back to stock. Nothing below has been tested on a device
-> with a LineageOS build yet. Until the port boots and the hardware table in `PORTING.md` says
-> otherwise, treat every step after "Back up / way back" as a plan, not a recipe.
+> [!WARNING]
+> **Status (2027-01-02): the LineageOS recovery is tested, the ROM is NOT.**
+> - **Recovery:** built from source with our own kernel; flashed and booted on the developer's
+>   SM-X510, touch works. (The published file is a rebuild of the tested one from the same source;
+>   it differs only in build timestamp and an adb key setup that did not take effect. That exact
+>   file has not been flashed.)
+> - **ROM zip:** the first build that compiles. **It has never been flashed or booted on any
+>   device.** It may not boot, and hardware may not work. Only install it if you can restore stock
+>   firmware with Odin or Heimdall (section 3).
+>
+> Progress and the hardware status are in [`PORTING.md`](PORTING.md).
+
+## Downloads
+
+| File | Release | Status |
+|---|---|---|
+| `recovery.img` | [recovery-20261228](https://github.com/OpenCoreMicha/gts9fewifi-porting/releases/tag/recovery-20261228) | tested build (see note above): boots, touch works; adb shows "unauthorized" |
+| `lineage-24.0-20270101-UNOFFICIAL-gts9fewifi.zip` | [lineage-24.0-20270101-untested](https://github.com/OpenCoreMicha/gts9fewifi-porting/releases/tag/lineage-24.0-20270101-untested) | **untested** |
+
+Each release has a `.sha256` file. Check it before flashing:
+```
+sha256sum -c recovery.img.sha256
+sha256sum -c lineage-24.0-20270101-UNOFFICIAL-gts9fewifi.zip.sha256
+```
+Both files contain proprietary Samsung firmware and libraries from X510XXSGEZI3.
 
 ## 1. Read this first
 
@@ -79,10 +100,10 @@ Keep these files safe on your PC. They are your way back to working stock 8.5:
 | Leave Download Mode / force reboot | Hold **Volume Down + Power** for about 8-10 s until the screen turns black |
 | Recovery | Right after the screen turns black, hold **Volume Up + Power** while connected to a PC by USB |
 
-The recovery combination follows Samsung's current devices and the official LineageOS guides for
-them; it is UNVERIFIED on this tablet with a LineageOS recovery.
+Tested on the developer's tablet with the LineageOS recovery: from Download Mode, hold Volume Down +
+Power until the screen turns black, then switch straight to Volume Up + Power (USB connected).
 
-## 5. Install LineageOS Recovery (planned)
+## 5. Install LineageOS Recovery (tested)
 
 The tablet's vbmeta must have verification disabled (flags 3). On the development tablet this is
 already the case after the Magisk / sboot-swap flash; check yours before continuing (the
@@ -99,11 +120,31 @@ developer can tell you how to read it with adb). The LineageOS package installs 
    (Odin: pack `recovery.img` into a tar at the top level and put it in `AP`.)
 3. Force a reboot (Volume Down + Power) and **immediately** boot into recovery (section 4).
    Otherwise stock One UI replaces the custom recovery with its own.
-4. Check that the recovery shows correctly, that touch works and that `adb devices` sees it.
+4. Check that the recovery shows correctly and that touch works.
+
+Known issue in the published `recovery.img`: `adb devices` shows the tablet as **unauthorized**,
+because a recovery cannot show the adb key prompt. Use the on-screen menu instead; `adb sideload`
+(section 6) works without authorisation.
 
 To undo: flash the stock `recovery.img` from the X510XXSGEZI3 `AP` the same way.
 
-## 6. Install LineageOS (planned)
+## 6. Install LineageOS (UNTESTED)
+
+**Nobody has installed this zip yet.** These steps follow the official LineageOS Samsung guides and
+what the zip was checked to do on the PC; they have not been tried on a tablet.
+
+The zip stops with an error unless `ro.boot.em.model` is `SM-X510` and the bootloader is
+`X510XXSGEZI3` or `X510XXS8CYG1` (sboot swap). It writes these partitions:
+
+| Partition | Content |
+|---|---|
+| super | system, system_ext, product, vendor, vendor_dlkm (the old layout is removed first) |
+| boot, init_boot, vendor_boot, dtbo | LineageOS kernel, ramdisks and device tree overlays |
+| vbmeta | LineageOS vbmeta, verification disabled |
+| radio | the stock X510XXSGEZI3 modem, only if an X510 modem is already there |
+
+It does not touch the bootloader, EFS or any other Samsung partition, and it does not replace the
+recovery.
 
 1. In LineageOS Recovery: **Factory reset → Format data / factory reset** (removes encryption;
    wipes everything).
@@ -116,7 +157,10 @@ To undo: flash the stock `recovery.img` from the X510XXSGEZI3 `AP` the same way.
 
 ## 7. Known limitations
 
-- Not booted yet; see the hardware table in `PORTING.md` for what has actually been verified.
+- The ROM has not been booted yet; see the hardware table in `PORTING.md` for what has actually
+  been verified.
+- Only checked on the PC, not on a running tablet: the HDR display plugin, KeyMint remote key
+  provisioning, the camera's thermal interface, and SELinux in enforcing mode.
 - S Pen: the driver and configuration are included but untested (the developer has no S Pen).
 - Only the CSOT panel version (Novatek touch) can be tested; the BOE/Himax version is untested.
 - 32-bit-only apps do not run (64-bit-only build).
